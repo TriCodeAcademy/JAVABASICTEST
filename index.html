@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriCode Academy - Java Core Exam</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --tricode-blue: #004a99;
+            --dark-bg: #212529;
+            --code-bg: #1e1e1e;
+        }
+        body {
+            background-color: #f4f6f8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        
+        .exam-container { max-width: 900px; margin: 40px auto; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); overflow: hidden; }
+        
+        .header { background: var(--tricode-blue); color: white; padding: 30px; text-align: center; }
+        .brand-title { font-weight: 800; letter-spacing: 1px; margin: 0; font-size: 2rem; }
+        .brand-sub { opacity: 0.8; font-size: 0.9rem; letter-spacing: 2px; text-transform: uppercase; }
+        
+        .timer-badge {
+            background: #fff0f3; color: #d63384; border: 2px solid #d63384;
+            padding: 8px 20px; border-radius: 50px; font-weight: bold; font-size: 1.2rem;
+        }
+        
+        .question-area { min-height: 320px; }
+        .q-category { color: var(--tricode-blue); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; margin-bottom: 10px; display: block; }
+        .q-text { font-size: 1.25rem; font-weight: 600; color: #333; margin-bottom: 20px; line-height: 1.5; }
+        
+        /* Code Block Styles */
+        .code-block {
+            background: var(--code-bg); color: #d4d4d4; padding: 20px;
+            border-radius: 8px; font-family: 'Consolas', monospace; font-size: 1.1rem;
+            border-left: 5px solid #00a8ff; margin-bottom: 25px; line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .code-input {
+            background: transparent; border: none; border-bottom: 2px solid #00a8ff;
+            color: #00a8ff; width: 120px; text-align: center; font-weight: bold;
+            outline: none; padding: 0 5px;
+        }
+        .code-input:focus { background: rgba(0, 168, 255, 0.1); }
+
+        /* MCQ Styles */
+        .opt-btn {
+            display: block; width: 100%; text-align: left; padding: 15px 20px;
+            margin-bottom: 10px; border: 2px solid #e9ecef; border-radius: 8px;
+            background: white; transition: all 0.2s; font-weight: 500; color: #495057;
+        }
+        .opt-btn:hover { border-color: var(--tricode-blue); background: #f8fbff; }
+        .opt-btn.selected { background: var(--tricode-blue); color: white; border-color: var(--tricode-blue); }
+
+        .hidden { display: none; }
+        
+        /* Result Screen */
+        .score-circle {
+            width: 180px; height: 180px; border-radius: 50%;
+            background: conic-gradient(var(--tricode-blue) 0%, #e9ecef 0%);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 30px;
+        }
+        .score-inner {
+            width: 150px; height: 150px; background: white; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .review-card {
+            border-left: 5px solid #ccc; background: #fff; padding: 15px; margin-bottom: 10px;
+            border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: left;
+        }
+        .review-correct { border-left-color: #198754; background-color: #f0fff4; }
+        .review-wrong { border-left-color: #dc3545; background-color: #fff5f5; }
+    </style>
+</head>
+<body>
+
+<div class="container exam-container">
+    <div class="card">
+        <div class="header">
+            <!-- TriCode Academy Logo Placeholder -->
+            <h1 class="brand-title">TRICODE ACADEMY</h1>
+            <div class="brand-sub">Java Core Certification Exam</div>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            
+            <!-- 1. Start Screen -->
+            <div id="screen-start" class="text-center py-4">
+                <h3 class="mb-4">Student Assessment Portal</h3>
+                <div class="alert alert-light border text-start d-inline-block mx-auto mb-4" style="max-width: 600px;">
+                    <strong>Exam Rules & Details:</strong>
+                    <ul class="mb-0 mt-2 small text-muted">
+                        <li>Total Questions: <strong>30</strong> (1.5 mins per question)</li>
+                        <li>Duration: <strong>45 Minutes</strong> (Auto-submit on timeout)</li>
+                        <li>Topics: Variables, Datatypes, Operators, Keywords, Concatenation, Logic.</li>
+                        <li>You can navigate back to review or change your answers.</li>
+                    </ul>
+                </div>
+                <div class="mb-4">
+                    <input type="text" id="studentName" class="form-control form-control-lg text-center mx-auto" style="max-width: 400px;" placeholder="Enter Student Full Name">
+                    <div id="nameError" class="text-danger small mt-2 hidden">Name is required to begin!</div>
+                </div>
+                <button class="btn btn-primary btn-lg w-100 py-3 fw-bold" style="max-width: 400px;" onclick="initExam()">START EXAM NOW</button>
+            </div>
+
+            <!-- 2. Quiz Screen -->
+            <div id="screen-quiz" class="hidden">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                    <div>
+                        <span class="badge bg-dark fs-6">Q <span id="q-idx">1</span> / 30</span>
+                        <span class="ms-2 text-muted fw-bold" id="user-badge">User</span>
+                    </div>
+                    <div class="timer-badge" id="timer-box">
+                        ⏳ <span id="timer">45:00</span>
+                    </div>
+                </div>
+
+                <div class="question-area">
+                    <span class="q-category" id="q-cat">Topic</span>
+                    <div class="q-text" id="q-text">Question goes here...</div>
+                    
+                    <!-- Content Area (MCQ or Code) -->
+                    <div id="q-content"></div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-5 pt-3 border-top">
+                    <button class="btn btn-outline-secondary px-4 fw-bold" id="btn-prev" onclick="nav(-1)">&#8592; Previous</button>
+                    <button class="btn btn-primary px-5 fw-bold" id="btn-next" onclick="nav(1)">Next Question &#8594;</button>
+                </div>
+            </div>
+
+            <!-- 3. Result Screen -->
+            <div id="screen-result" class="hidden text-center py-4">
+                <h2 class="mb-4 fw-bold">Exam Submitted!</h2>
+                <div class="score-circle" id="score-ring">
+                    <div class="score-inner">
+                        <h1 class="m-0 fw-bold text-primary" id="final-score">0</h1>
+                        <small class="text-muted">OUT OF 30</small>
+                    </div>
+                </div>
+                <h4 id="result-msg" class="fw-bold mb-2">Processing...</h4>
+                <p class="text-muted">Candidate: <span id="final-name" class="fw-bold text-dark"></span></p>
+                
+                <button class="btn btn-dark mt-3 mb-4" onclick="location.reload()">Return to Dashboard</button>
+
+                <hr>
+                <h4 class="text-start mt-4 mb-3 fw-bold">Performance Report</h4>
+                <div id="review-container"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE: 30 Java Questions ---
+    // t: type (mcq/code), c: category, q: question, o: options (mcq), code: html (code), a: answer
+    const db = [
+        // Variables & Datatypes (7)
+        {t:'mcq', c:'Variables & Datatypes', q:'Which of the following is NOT a primitive data type in Java?', o:['int', 'boolean', 'String', 'double'], a:2},
+        {t:'mcq', c:'Variables & Datatypes', q:'What is the size of an "int" data type in Java?', o:['2 bytes', '4 bytes', '8 bytes', 'Depends on system'], a:1},
+        {t:'code', c:'Variables & Datatypes', q:'Declare a constant variable that cannot be changed:', code:'<input class="code-input" id="ans"> int MAX_SCORE = 100;', a:'final'},
+        {t:'mcq', c:'Variables & Datatypes', q:'Which of the following is a valid variable name?', o:['2ndNumber', 'my-var', '$amount', 'class'], a:2},
+        {t:'code', c:'Variables & Datatypes', q:'Complete the syntax for a float variable:', code:'float price = 19.99<input class="code-input" id="ans">;', a:'f'},
+        {t:'mcq', c:'Variables & Datatypes', q:'What is the default value of a boolean variable declared at the class level?', o:['true', 'false', '0', 'null'], a:1},
+        {t:'code', c:'Variables & Datatypes', q:'The wrapper class for the primitive type "char" is:', code:'<input class="code-input" id="ans"> letter = \'A\';', a:'Character'},
+
+        // Concatenation & Strings (5)
+        {t:'mcq', c:'Concatenation', q:'What will be the output of: System.out.println(10 + 20 + "Java"); ?', o:['1020Java', '30Java', 'Java1020', 'Error'], a:1},
+        {t:'mcq', c:'Concatenation', q:'What will be the output of: System.out.println("Java" + 10 + 20); ?', o:['Java1020', 'Java30', '1020Java', 'Error'], a:0},
+        {t:'code', c:'Concatenation', q:'Method used to find the length of a string:', code:'int len = text.<input class="code-input" id="ans">();', a:'length'},
+        {t:'code', c:'Concatenation', q:'Join two strings using a built-in method:', code:'String fullName = first.<input class="code-input" id="ans">(last);', a:'concat'},
+        {t:'mcq', c:'Concatenation', q:'Strings in Java are...', o:['Mutable', 'Immutable (Cannot be changed)', 'Primitive Data Types', 'None of these'], a:1},
+
+        // Operators (7)
+        {t:'mcq', c:'Operators', q:'Which operator is used to find the remainder of a division?', o:['/', '\\', '%', '//'], a:2},
+        {t:'code', c:'Operators', q:'Shorthand assignment for "x = x * 5":', code:'x <input class="code-input" id="ans"> 5;', a:'*='},
+        {t:'mcq', c:'Operators', q:'What is the result of 5 > 3 && 8 < 5 ?', o:['true', 'false', '1', 'Compile Error'], a:1},
+        {t:'code', c:'Operators', q:'Ternary Operator syntax:', code:'String result = (marks > 50) <input class="code-input" id="ans"> "Pass" : "Fail";', a:'?'},
+        {t:'mcq', c:'Operators', q:'If int a = 5; what is the value of "a" after executing: int b = a++; ?', o:['5', '6', '4', '0'], a:1},
+        {t:'mcq', c:'Operators', q:'If int a = 5; what is the value of "b" after executing: int b = ++a; ?', o:['5', '6', '4', 'Error'], a:1},
+        {t:'code', c:'Operators', q:'Check if variable x is NOT equal to 10:', code:'if (x <input class="code-input" id="ans"> 10)', a:'!='},
+
+        // Keywords (6)
+        {t:'mcq', c:'Keywords', q:'Which keyword is used to access members of the parent class?', o:['this', 'parent', 'super', 'extends'], a:2},
+        {t:'code', c:'Keywords', q:'Keyword to refer to the current object:', code:'<input class="code-input" id="ans">.name = name;', a:'this'},
+        {t:'mcq', c:'Keywords', q:'Which keyword prevents a class from being inherited?', o:['static', 'final', 'private', 'abstract'], a:1},
+        {t:'code', c:'Keywords', q:'Keyword used to manually throw an exception:', code:'<input class="code-input" id="ans"> new ArithmeticException();', a:'throw'},
+        {t:'code', c:'Keywords', q:'Keyword that signifies a method does not return any value:', code:'public <input class="code-input" id="ans"> printData()', a:'void'},
+        {t:'mcq', c:'Keywords', q:'Which keyword is used to implement an interface?', o:['extends', 'implements', 'inherits', 'import'], a:1},
+
+        // Logical & Conceptual (5)
+        {t:'mcq', c:'Logical Concepts', q:'Can a single Java file have multiple public classes?', o:['Yes', 'No', 'Depends on the IDE', 'Only in Java 8+'], a:1},
+        {t:'code', c:'Logical Concepts', q:'The Java compiler converts source code (.java) into:', code:'<input class="code-input" id="ans"> (.class files)', a:'bytecode'},
+        {t:'mcq', c:'Logical Concepts', q:'What does JVM stand for?', o:['Java Visual Machine', 'Java Virtual Machine', 'Java Variable Manager', 'Java Vector Module'], a:1},
+        {t:'code', c:'Logical Concepts', q:'Complete the main method signature:', code:'public <input class="code-input" id="ans"> void main(String[] args)', a:'static'},
+        {t:'mcq', c:'Logical Concepts', q:'Java is considered a...', o:['Platform-dependent language', 'Low-level language', 'Platform-independent language', 'Hardware-level language'], a:2}
+    ];
+
+    // --- LOGIC ---
+    let curIdx = 0;
+    let userAns = new Array(30).fill("");
+    let timeLeft = 45 * 60; // 45 Minutes
+    let timerId;
+    let studentName = "";
+
+    function initExam() {
+        const nameInput = document.getElementById('studentName');
+        if (!nameInput.value.trim()) {
+            document.getElementById('nameError').classList.remove('hidden');
+            return;
+        }
+        studentName = nameInput.value;
+        document.getElementById('user-badge').innerText = studentName;
+        
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-quiz').classList.remove('hidden');
+        
+        renderQuestion();
+        startTimer();
+    }
+
+    function startTimer() {
+        timerId = setInterval(() => {
+            timeLeft--;
+            let m = Math.floor(timeLeft / 60);
+            let s = timeLeft % 60;
+            document.getElementById('timer').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+            
+            // Turn timer red in last 5 minutes
+            if(timeLeft <= 300) {
+                document.getElementById('timer-box').style.backgroundColor = '#f8d7da';
+                document.getElementById('timer-box').style.color = '#842029';
+                document.getElementById('timer-box').style.borderColor = '#f5c2c7';
+            }
+
+            if (timeLeft <= 0) submitExam();
+        }, 1000);
+    }
+
+    function renderQuestion() {
+        const q = db[curIdx];
+        document.getElementById('q-idx').innerText = curIdx + 1;
+        document.getElementById('q-cat').innerText = q.c;
+        document.getElementById('q-text').innerText = q.q;
+        
+        const contentDiv = document.getElementById('q-content');
+        contentDiv.innerHTML = '';
+
+        if (q.t === 'mcq') {
+            q.o.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = `opt-btn ${userAns[curIdx] === i ? 'selected' : ''}`;
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    userAns[curIdx] = i;
+                    renderQuestion(); // Re-render to show selection
+                };
+                contentDiv.appendChild(btn);
+            });
+        } else {
+            // Code Fill in the blank
+            const codeWrap = document.createElement('div');
+            codeWrap.className = 'code-block';
+            codeWrap.innerHTML = q.code;
+            contentDiv.appendChild(codeWrap);
+            
+            const input = document.getElementById('ans');
+            if(input) {
+                input.value = userAns[curIdx];
+                input.focus();
+                input.oninput = (e) => { userAns[curIdx] = e.target.value; };
+            }
+        }
+
+        // Button States
+        document.getElementById('btn-prev').disabled = (curIdx === 0);
+        const nextBtn = document.getElementById('btn-next');
+        if (curIdx === db.length - 1) {
+            nextBtn.innerHTML = 'SUBMIT EXAM';
+            nextBtn.classList.replace('btn-primary', 'btn-success');
+        } else {
+            nextBtn.innerHTML = 'Next Question &rarr;';
+            nextBtn.classList.replace('btn-success', 'btn-primary');
+        }
+    }
+
+    function nav(dir) {
+        if (dir === 1 && curIdx === db.length - 1) {
+            if(confirm("Are you sure you want to submit your exam?")) {
+                submitExam();
+            }
+            return;
+        }
+        curIdx += dir;
+        renderQuestion();
+    }
+
+    function submitExam() {
+        clearInterval(timerId);
+        let score = 0;
+        let detailedReport = [];
+
+        db.forEach((q, i) => {
+            let isCorrect = false;
+            let uAnsDisplay = "[Blank]";
+            let cAnsDisplay = "";
+
+            if (q.t === 'mcq') {
+                cAnsDisplay = q.o[q.a];
+                if (userAns[i] !== "" && userAns[i] !== null) {
+                    uAnsDisplay = q.o[userAns[i]];
+                    if (userAns[i] === q.a) isCorrect = true;
+                }
+            } else {
+                cAnsDisplay = q.a;
+                if (userAns[i]) {
+                    uAnsDisplay = userAns[i].trim();
+                    if (uAnsDisplay.toLowerCase() === q.a.toLowerCase()) isCorrect = true;
+                }
+            }
+
+            if (isCorrect) score++;
+
+            detailedReport.push({
+                num: i + 1,
+                question: q.q,
+                user: uAnsDisplay,
+                correct: cAnsDisplay,
+                status: isCorrect
+            });
+        });
+
+        // Hide Quiz, Show Results
+        document.getElementById('screen-quiz').classList.add('hidden');
+        document.getElementById('screen-result').classList.remove('hidden');
+        document.getElementById('final-name').innerText = studentName;
+        
+        // Animated Score
+        let currentScore = 0;
+        const scoreEl = document.getElementById('final-score');
+        const ring = document.getElementById('score-ring');
+        const msg = document.getElementById('result-msg');
+        const totalQ = db.length;
+        
+        if (score === 0) {
+            scoreEl.innerText = 0;
+            msg.innerText = "Needs Improvement. Review Basics. ⚠️"; 
+            msg.className = "text-danger fw-bold";
+        } else {
+            const anim = setInterval(() => {
+                if (currentScore >= score) {
+                    clearInterval(anim);
+                    let perc = (score / totalQ) * 100;
+                    if (perc >= 85) { msg.innerText = "Outstanding! Professional Level. 🏆"; msg.className = "text-success fw-bold"; }
+                    else if (perc >= 70) { msg.innerText = "Great Job! Solid Skills. 🚀"; msg.className = "text-primary fw-bold"; }
+                    else if (perc >= 50) { msg.innerText = "Good Effort. Keep Practicing. 📚"; msg.className = "text-warning fw-bold"; }
+                    else { msg.innerText = "Needs Improvement. Review Basics. ⚠️"; msg.className = "text-danger fw-bold"; }
+                } else {
+                    currentScore++;
+                    scoreEl.innerText = currentScore;
+                    let percAnim = (currentScore / totalQ) * 100;
+                    ring.style.background = `conic-gradient(#004a99 ${percAnim}%, #e9ecef ${percAnim}%)`;
+                }
+            }, 30);
+        }
+
+        // Build Report
+        const container = document.getElementById('review-container');
+        let html = "";
+        detailedReport.forEach(item => {
+            const statusClass = item.status ? "review-correct" : "review-wrong";
+            const statusIcon = item.status ? "✅ Correct" : "❌ Wrong";
+            html += `
+                <div class="review-card ${statusClass}">
+                    <div class="d-flex justify-content-between mb-1">
+                        <strong>Q${item.num}:</strong>
+                        <span>${statusIcon}</span>
+                    </div>
+                    <div class="mb-2 fw-bold" style="font-size:0.95rem; color:#333;">${item.question}</div>
+                    <div style="font-size:0.85rem; color:#555;">
+                        <span>Your Answer:</span> <span class="fw-bold">${item.user}</span> <br>
+                        ${!item.status ? `<span class="text-success mt-1 d-block">Correct Answer: <b>${item.correct}</b></span>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
